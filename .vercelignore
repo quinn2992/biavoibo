@@ -1,0 +1,6 @@
+# Docs, planning files and dev tests are not part of the deployed site
+*.md
+.vercelignore
+test/
+ops/
+open/

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#14181f" />
+<title>Biavoibo · Admin</title>
+<style>
+  :root { --bg: #14181f; --panel: #1e242e; --border: #2c3442; --text: #e8ecf2; --dim: #8b95a5; --amber: #e8a33d; --hot: #d34f3e; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  input, button { font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 8px 10px; }
+  button { background: var(--amber); color: #14181f; border: none; font-weight: 700; cursor: pointer; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row input { flex: 1; min-width: 140px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--dim); font-weight: 600; }
+  .dim { color: var(--dim); }
+  .err { color: var(--hot); }
+  .code { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 1px; color: var(--amber); }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; color: var(--dim); max-height: 160px; overflow: auto; margin: 6px 0 0; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Biavoibo · Admin</h1>
+  <div class="card">
+    <div class="row">
+      <input id="secret" type="password" placeholder="ADMIN_SECRET (set in Vercel env)" autocomplete="off" />
+      <button id="load">Load</button>
+    </div>
+    <div id="msg" class="dim" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Mint a family / gift code</h2>
+    <div class="row">
+      <input id="minutes" type="number" min="1" value="600" style="max-width:120px" />
+      <span class="dim">minutes</span>
+      <input id="label" placeholder="label (e.g. Bố)" />
+      <button id="mint">Mint</button>
+    </div>
+    <div id="minted" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Conversations</h2>
+    <div class="row">
+      <input id="convoCode" placeholder="code (blank = latest from everyone)" />
+      <button id="convoLoad">Show</button>
+    </div>
+    <div id="convos" style="margin-top:10px"></div>
+  </div>
+
+  <div id="stats"></div>
+</main>
+<script type="module" src="admin.js"></script>
+
+</body>
+</html>

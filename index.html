@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Biavoibo" />
+<meta name="theme-color" content="#14181f" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<title>Biavoibo</title>
+<style>
+  :root {
+    --bg: #14181f;
+    --panel: #1e242e;
+    --border: #2c3442;
+    --text: #e8ecf2;
+    --dim: #8b95a5;
+    --amber: #e8a33d;   /* English speaker */
+    --green: #4fa06d;   /* Vietnamese speaker */
+    --hot: #d34f3e;
+    --good: #4fc06d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    padding: 12px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 0.5px; }
+  header h1 span { color: var(--amber); }
+  #status { font-size: 12px; color: var(--dim); text-align: right; }
+  .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #minutes {
+    display: none; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600;
+  }
+  #minutes.show { display: inline-block; }
+  #minutes.low { border-color: var(--hot); color: var(--hot); }
+
+  /* credits */
+  #screen-credits { align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  #creditsMsg { color: var(--amber); font-size: 15px; min-height: 1.2em; max-width: 320px; }
+  #creditsBalance { font-size: 40px; font-weight: 800; }
+  #creditsCode { color: var(--dim); font-size: 12px; }
+  #creditsCode b { display: block; font-family: ui-monospace, monospace; font-size: 17px; color: var(--text); letter-spacing: 1px; white-space: nowrap; margin-top: 2px; }
+  #creditsCode button { background: none; border: none; color: var(--amber); font-size: 12px; text-decoration: underline; }
+  .credits-note { color: var(--dim); font-size: 12px; max-width: 320px; line-height: 1.5; }
+  .credits-note span { display: block; margin-top: 6px; }
+  #haveCode { display: none; }
+  #codeBox { display: none; padding: 12px; border: 1px solid var(--amber); border-radius: 14px; }
+  body.gate-on.no-code #codeBox, body.gate-on.trial-code #codeBox { display: flex; }
+  body.invited #codeBox { display: none !important; }
+  #codeBox .field-label { color: var(--text); font-size: 13px; font-weight: 600; }
+  #homeCodeMsg { min-height: 1em; }
+  body.gate-on.no-code #haveCode { display: inline; }
+  .join-row input[type="email"] { text-transform: none; letter-spacing: 0; font-size: 15px; text-align: left; }
+  #homeTesterMsg, #askTesterMsg { font-weight: 400; color: var(--dim); }
+  .notice { padding: 14px; border: 1px solid var(--green); border-radius: 14px; background: var(--panel); }
+  .notice[hidden] { display: none; }
+  #screen-home .notice p { color: var(--text); font-size: 14px; text-align: left; max-width: none; }
+  #redeemInput, #askCodeInput { letter-spacing: 2px; font-size: 16px; }
+  /* Talking with (audience.js) */
+  .aud-chip { margin: 6px 16px 2px; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--amber); border-radius: 12px; padding: 9px 12px; color: var(--text); text-align: left; font: inherit; }
+  .aud-chip small { display: block; color: var(--dim); font-size: 11px; }
+  .aud-chip b { font-size: 14px; }
+  .aud-chip .aud-change { margin-left: auto; color: var(--amber); font-size: 13px; font-weight: 600; }
+  body.guest-role .aud-chip { display: none; }
+  #screen-audience { gap: 14px; padding: 16px 18px 28px; overflow-y: auto; }
+  #screen-audience h2 { margin: 4px 0 0; font-size: 19px; }
+  .aud-opt { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); color: var(--text); text-align: left; font: inherit; width: 100%; }
+  .aud-opt.on { border-color: var(--amber); }
+  .aud-opt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .aud-opt i { margin-left: auto; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--border); box-sizing: border-box; }
+  .aud-opt.on i { border-color: var(--amber); background: radial-gradient(var(--amber) 0 45%, transparent 50%); }
+  .aud-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 13px; flex-wrap: wrap; }
+  .aud-pills { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .aud-pills button { background: none; border: none; color: var(--dim); font-family: inherit; font-weight: 700; font-size: 13px; padding: 7px 12px; white-space: nowrap; }
+  .aud-pills button.on { background: var(--amber); color: #14181f; }
+  .aud-seg { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .aud-seg button { flex: 1; background: none; border: none; color: var(--dim); font-family: inherit; font-weight: 600; font-size: 14px; padding: 11px; }
+  .aud-seg button.on { background: var(--amber); color: #14181f; }
+  #audNote { box-sizing: border-box; width: 100%; resize: none; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; color: var(--text); font-family: inherit; font-size: 14px; }
+  .aud-preview { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: 12px; }
+  .aud-preview b { color: var(--amber); font-size: 18px; }
+  #screen-askcode { align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+  #screen-askcode h2 { margin: 0; font-size: 20px; }
+  #askCodeMsg { color: var(--amber); min-height: 1.2em; font-size: 13px; }
+  #status.connected { color: var(--good); }
+
+  section { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  section.active { display: flex; }
+
+  /* home */
+  #screen-home { align-items: center; justify-content: center; gap: 16px; padding: 24px; }
+  #screen-home p { color: var(--dim); text-align: center; font-size: 14px; margin: 0; max-width: 300px; line-height: 1.5; }
+  .big-btn {
+    width: 100%; max-width: 320px; padding: 18px; border-radius: 16px; border: none;
+    font-size: 18px; font-weight: 700; background: var(--amber); color: #14181f;
+  }
+  .big-btn.green { background: var(--green); }
+  .home-block { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 8px; }
+  .field-label { font-size: 12px; color: var(--dim); text-align: center; }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .seg button { flex: 1; padding: 11px 8px; background: none; border: none; color: var(--dim); font-size: 14px; font-weight: 600; }
+  .seg button.on { background: var(--amber); color: #14181f; }
+  .join-row { display: flex; gap: 8px; }
+  .join-row input {
+    flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; color: var(--text); font-size: 20px; letter-spacing: 6px;
+    text-align: center; text-transform: uppercase; padding: 10px;
+  }
+  .join-row button {
+    padding: 0 20px; border-radius: 14px; border: 1px solid var(--green);
+    background: transparent; color: var(--green); font-size: 15px; font-weight: 700;
+  }
+  .divider { color: var(--dim); font-size: 12px; }
+  #screen-home p.privacy { font-size: 11px; max-width: 320px; margin-top: 8px; }
+  .privacy a { color: var(--dim); }
+
+  /* wait */
+  #screen-wait { align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+  #qr { width: 220px; max-width: 70vw; display: none; }
+  #qr.show { display: block; }
+  #qr svg { width: 100%; height: auto; border-radius: 12px; display: block; }
+  #screen-help { padding: 20px 20px 24px; overflow-y: auto; gap: 0; }
+  #screen-help h2 { font-size: 17px; margin: 18px 0 4px; }
+  #screen-help h2:first-child { margin-top: 0; }
+  #screen-help p { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+  #screen-help p.vi { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  #screen-help .big-btn { margin: 22px auto 0; display: block; }
+  #installTip { display: none; }
+  #installTip.show { display: block; }
+  #invite { display: none; color: var(--text); text-align: center; font-size: 16px; font-weight: 600; max-width: 320px; }
+  body.invited #invite { display: block; }
+  body.invited .solo-only { display: none !important; }
+  #bigCode { font-size: 64px; font-weight: 800; letter-spacing: 14px; color: var(--green); }
+  #waitHint { color: var(--dim); font-size: 15px; text-align: center; max-width: 280px; }
+  .linkish { background: none; border: none; color: var(--dim); font-size: 13px; text-decoration: underline; }
+
+  /* session */
+  .controls { display: flex; gap: 8px; padding: 0 16px 8px; }
+  .toggle {
+    flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 9px 8px; font-size: 13px; text-align: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  .end-btn { flex: 0 0 auto; padding: 9px 14px; color: var(--hot); font-weight: 600; }
+  .toggle small { display: block; color: var(--dim); font-size: 10px; margin-bottom: 2px; }
+  #feed { flex: 1; overflow-y: auto; padding: 4px 16px; -webkit-overflow-scrolling: touch; }
+  .utt { margin: 10px 0; max-width: 92%; }
+  .utt.vi { margin-left: auto; text-align: right; }
+  .utt .src { color: var(--dim); font-size: 13px; }
+  .utt .dst { font-size: 17px; margin-top: 2px; }
+  .utt.en .dst { color: var(--amber); }
+  .utt.vi .dst { color: var(--green); }
+
+  #debugbar { padding: 0 16px 6px; color: var(--dim); font-size: 11px; }
+  #debugbar button { background: none; border: none; color: var(--dim); font-size: 11px; padding: 0; }
+  #debug {
+    display: none; max-height: 110px; overflow-y: auto;
+    font-family: ui-monospace, monospace; font-size: 10px; color: var(--dim);
+    background: var(--panel); margin: 0 16px 8px; padding: 8px; border-radius: 8px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  #debug.open { display: block; }
+
+  #bottom {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .ptt {
+    width: 100%; height: 84px; border-radius: 16px; border: none;
+    font-size: 18px; font-weight: 700; color: #14181f;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .ptt small { display: block; font-size: 12px; font-weight: 500; opacity: 0.75; }
+  #pttVi { background: var(--green); }
+  #pttEn { background: var(--amber); }
+  .ptt:disabled { background: #3a4252 !important; color: var(--dim); }
+  .ptt.holding { background: var(--hot) !important; color: #fff; }
+
+  /* UI language: html[lang] shows one of each .t-en/.t-vi pair */
+  html[lang="en"] .t-vi, html[lang="vi"] .t-en { display: none !important; }
+  .hdr-row { display: flex; align-items: center; gap: 8px; }
+  .lang { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .lang button { background: none; border: none; color: var(--dim); font-size: 12px; font-weight: 700; padding: 6px 11px; }
+  .lang button.on { background: var(--amber); color: #14181f; }
+  .big-btn small { display: block; font-size: 12px; font-weight: 500; opacity: 0.8; margin-top: 4px; line-height: 1.35; }
+  .guest-join { align-items: center; }
+  .guest-join a { color: var(--dim); font-size: 12px; text-align: center; }
+  #joinRow { display: none; width: 100%; }
+  #joinRow.open, body.invited #joinRow { display: flex; }
+  #screen-help p.t-vi { color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Bia<span>voi</span>bo</h1>
+    <div class="hdr-right">
+      <div class="hdr-row">
+        <button id="minutes" aria-label="minutes left"></button>
+        <div class="lang" id="langSeg" role="group" aria-label="Language">
+          <button data-lang="en">EN</button><button data-lang="vi">VI</button>
+        </div>
+      </div>
+      <div id="status"></div>
+    </div>
+  </header>
+
+  <section id="screen-home" class="active">
+    <div id="invite"><span class="t-en">You're invited to a conversation</span><span class="t-vi">Bạn được mời trò chuyện</span></div>
+    <div class="home-block notice" id="noticeBox" hidden>
+      <p id="noticeText"></p>
+      <div class="join-row">
+        <input id="noticeEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" />
+        <button id="noticeSend"><span class="t-en">Send</span><span class="t-vi">Gửi</span></button>
+      </div>
+      <div class="field-label" id="noticeMsg"></div>
+      <button class="linkish" id="noticeClose"><span class="t-en">Not now</span><span class="t-vi">Để sau</span></button>
+    </div>
+    <div class="home-block" id="codeBox">
+      <label class="field-label" for="homeCodeInput"><span class="t-en">Got an invite code?</span><span class="t-vi">Có mã mời?</span></label>
+      <div class="join-row">
+        <input id="homeCodeInput" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+        <button id="homeCodeBtn"><span class="t-en">Use</span><span class="t-vi">Dùng</span></button>
+      </div>
+      <div class="field-label" id="homeCodeMsg"></div>
+      <label class="field-label" for="homeTesterEmail" style="margin-top: 6px;"><span class="t-en">No code? Sign up as a tester for 60 free minutes</span><span class="t-vi">Chưa có mã? Đăng ký thử nghiệm, miễn phí 60 phút</span></label>
+      <div class="join-row">
+        <input id="homeTesterEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" />
+        <button id="homeTesterBtn"><span class="t-en">Sign up</span><span class="t-vi">Đăng ký</span></button>
+      </div>
+      <div class="field-label" id="homeTesterMsg"><span class="t-en">We'll only email you about Biavoibo.</span><span class="t-vi">Chúng tôi chỉ email về Biavoibo.</span></div>
+    </div>
+    <button class="big-btn solo-only" id="btnStart"><span class="t-en">One phone<small>Share one phone at the table</small></span><span class="t-vi">Một máy<small>Dùng chung một điện thoại</small></span></button>
+    <button class="big-btn green solo-only" id="btnHost"><span class="t-en">Two phones<small>The other person scans a QR code to join instantly</small></span><span class="t-vi">Hai máy<small>Người kia quét mã QR để vào trò chuyện ngay</small></span></button>
+    <div class="home-block guest-join">
+      <a href="#" id="joinToggle" class="solo-only"><span class="t-en">Can't scan? Type the 4 characters on their screen</span><span class="t-vi">Không quét được? Nhập 4 ký tự trên màn hình của họ</span></a>
+      <div class="join-row" id="joinRow">
+        <input id="codeInput" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="K7QM" aria-label="4 characters" />
+        <button id="btnJoin"><span class="t-en">Join</span><span class="t-vi">Vào</span></button>
+      </div>
+    </div>
+    <p class="privacy"><a href="#" id="helpLink"><span class="t-en">How it works</span><span class="t-vi">Cách dùng</span></a> · <a href="privacy.html"><span class="t-en">Privacy</span><span class="t-vi">Quyền riêng tư</span></a><span id="haveCode"></span><a href="#" id="haveCodeLink" hidden></a></p>
+  </section>
+
+  <section id="screen-help">
+    <h2><span class="t-en">Hold, talk, let go</span><span class="t-vi">Giữ, nói, thả</span></h2>
+    <p class="t-en">Hold your button while you speak. Let go and the translation plays.</p>
+    <p class="t-vi">Giữ nút trong khi nói. Thả ra là nghe bản dịch.</p>
+    <h2><span class="t-en">One phone or two</span><span class="t-vi">Một máy hay hai máy</span></h2>
+    <p class="t-en"><b>One phone:</b> put it on the table; each person has their own button. <b>Two phones:</b> one person taps Two phones, the other scans the QR code with their camera. Works over Wi-Fi or mobile data, near or far.</p>
+    <p class="t-vi"><b>Một máy:</b> đặt trên bàn, mỗi người một nút. <b>Hai máy:</b> một người bấm Hai máy, người kia quét mã QR bằng camera. Dùng được với Wi-Fi hoặc 4G, gần hay xa.</p>
+    <h2><span class="t-en">Minutes</span><span class="t-vi">Phút</span></h2>
+    <p class="t-en" id="helpMinutes">Your first 15 minutes are free. After that, minutes are prepaid; they only count while a conversation is open. With two phones, the phone that starts pays and the other joins free.</p>
+    <p class="t-vi" id="helpMinutesVi">15 phút đầu miễn phí. Sau đó trả trước theo phút, chỉ tính khi đang trò chuyện. Hai máy: máy tạo phiên trả tiền, máy kia vào miễn phí.</p>
+    <div id="installTip">
+      <h2><span class="t-en">Add to Home Screen</span><span class="t-vi">Thêm vào màn hình chính</span></h2>
+      <p class="t-en">For the best experience on iPhone: tap the Share button <b>⎋</b> in Safari, then <b>Add to Home Screen</b>, and open Biavoibo from its icon.</p>
+      <p class="t-vi">Trên iPhone: bấm nút Chia sẻ <b>⎋</b> trong Safari → <b>Thêm vào MH chính</b>, rồi mở Biavoibo từ biểu tượng.</p>
+    </div>
+    <h2><span class="t-en">Privacy</span><span class="t-vi">Quyền riêng tư</span></h2>
+    <p class="t-en">Your speech is sent to our translation providers to be translated. See <a href="privacy.html" style="color:var(--amber)">Privacy</a> for what we collect.</p>
+    <p class="t-vi">Giọng nói được gửi đến nhà cung cấp dịch thuật. Xem <a href="privacy.html" style="color:var(--amber)">Quyền riêng tư</a> để biết chúng tôi thu thập gì.</p>
+    <h2><span class="t-en">Problems?</span><span class="t-vi">Gặp lỗi?</span></h2>
+    <p class="t-en">Tap “report a problem” at the bottom of a conversation, or reply to the message your invite came in.</p>
+    <p class="t-vi">Bấm “báo lỗi” ở cuối màn hình trò chuyện, hoặc trả lời tin nhắn mời bạn.</p>
+    <button class="big-btn" id="helpDone"><span class="t-en">Got it</span><span class="t-vi">Đã hiểu</span></button>
+  </section>
+
+  <!-- shown before a free trial would start on a phone with no code: the
+       Home Screen app on iPhone doesn't see a code added in Safari (12/8) -->
+  <section id="screen-askcode">
+    <h2><span class="t-en">Got an invite code?</span><span class="t-vi">Có mã mời?</span></h2>
+    <div class="home-block">
+      <div class="join-row">
+        <input id="askCodeInput" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+        <button id="askCodeBtn"><span class="t-en">Use</span><span class="t-vi">Dùng</span></button>
+      </div>
+      <div id="askCodeMsg"></div>
+    </div>
+    <div class="home-block">
+      <label class="field-label" for="askTesterEmail" style="font-size: 14px; color: var(--text); font-weight: 600;"><span class="t-en">No code? Sign up as a tester for 60 free minutes</span><span class="t-vi">Chưa có mã? Đăng ký thử nghiệm, miễn phí 60 phút</span></label>
+      <div class="join-row">
+        <input id="askTesterEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@email.com" />
+        <button id="askTesterBtn"><span class="t-en">Sign up</span><span class="t-vi">Đăng ký</span></button>
+      </div>
+      <div class="field-label" id="askTesterMsg"><span class="t-en">We'll only email you about Biavoibo.</span><span class="t-vi">Chúng tôi chỉ email về Biavoibo.</span></div>
+    </div>
+    <button class="linkish" id="askTrialBtn"><span class="t-en">Or just try 15 minutes, no email</span><span class="t-vi">Hoặc dùng thử 15 phút, không cần email</span></button>
+    <button class="linkish" id="askBack"><span class="t-en">Back</span><span class="t-vi">Quay lại</span></button>
+  </section>
+
+  <section id="screen-audience">
+    <h2><span class="t-en">Who are you talking with?</span><span class="t-vi">Bạn đang nói chuyện với ai?</span></h2>
+    <div id="audOptions" style="display: flex; flex-direction: column; gap: 7px;"></div>
+    <div id="audSwitches" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    <div style="display: flex; flex-direction: column; gap: 7px;">
+      <div class="aud-row"><span class="t-en">Their Vietnamese</span><span class="t-vi">Giọng tiếng Việt</span></div>
+      <div class="aud-seg" id="audRegion"><button data-v="south"><span class="t-en">Southern</span><span class="t-vi">Miền Nam</span></button><button data-v="north"><span class="t-en">Northern</span><span class="t-vi">Miền Bắc</span></button></div>
+    </div>
+    <label style="display: flex; flex-direction: column; gap: 6px; color: var(--dim); font-size: 13px;">
+      <span><span class="t-en">Anything else it should know? (optional)</span><span class="t-vi">Cần biết thêm gì không? (không bắt buộc)</span></span>
+      <textarea id="audNote" rows="2" maxlength="150" placeholder="e.g. She's my wife's aunt, call her dì. I'm younger than him."></textarea>
+    </label>
+    <div class="aud-preview"><span><span class="t-en">"Thank you" will come out as</span><span class="t-vi">"Thank you" sẽ được dịch là</span></span><b id="audExample"></b><span id="audHint"></span></div>
+    <button class="big-btn" id="audDone"><span class="t-en">Done</span><span class="t-vi">Xong</span></button>
+  </section>
+
+  <section id="screen-credits">
+    <div id="creditsMsg"></div>
+    <div id="creditsBalance">—</div>
+    <div class="field-label" id="creditsLeftLabel"><span class="t-en">minutes left</span><span class="t-vi">phút còn lại</span></div>
+    <div id="creditsCode"></div>
+    <button class="big-btn" id="btnBuy">Buy minutes</button>
+    <div class="home-block">
+      <label class="field-label" for="redeemInput"><span class="t-en">Have a code?</span><span class="t-vi">Có mã?</span></label>
+      <div class="join-row">
+        <input id="redeemInput" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+        <button id="btnRedeem"><span class="t-en">Use</span><span class="t-vi">Dùng</span></button>
+      </div>
+    </div>
+    <p class="credits-note t-en">Minutes count only while a conversation is open. With two phones, the phone that starts pays and the other joins free. Keep your code to use your minutes on another phone.</p>
+    <p class="credits-note t-vi">Chỉ tính phút khi đang trò chuyện. Hai máy: máy tạo phiên trả tiền, máy kia vào miễn phí. Giữ mã để dùng trên máy khác.</p>
+    <button class="linkish" id="btnCreditsBack"><span class="t-en">Back</span><span class="t-vi">Quay lại</span></button>
+  </section>
+
+  <section id="screen-wait">
+    <div id="qr" aria-label="QR code to join"></div>
+    <div id="bigCode"></div>
+    <div id="waitHint"></div>
+    <button class="linkish" id="btnShare" style="display:none"><span class="t-en">Share invite link</span><span class="t-vi">Gửi liên kết mời</span></button>
+    <button class="linkish" id="btnCancel"><span class="t-en">Cancel</span><span class="t-vi">Hủy</span></button>
+  </section>
+
+  <section id="screen-session">
+    <div class="controls">
+      <button class="toggle end-btn" id="btnEnd"><small><span class="t-en">Done?</span><span class="t-vi">Xong?</span></small><span class="t-en">End</span><span class="t-vi">Kết thúc</span></button>
+      <button class="toggle" id="btnRepeat"><small><span class="t-en">Didn't hear?</span><span class="t-vi">Nghe chưa rõ?</span></small><span class="t-en">Repeat</span><span class="t-vi">Nghe lại</span></button>
+      <div class="toggle" id="modeToggle">
+        <small><span class="t-en">Playback</span><span class="t-vi">Phát âm thanh</span></small>
+        <span id="modeLabel">On release · Khi thả nút</span>
+      </div>
+    </div>
+    <button class="aud-chip" id="audChip">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--amber)"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><circle cx="17.5" cy="9" r="2.5"></circle><path d="M16 14.2c3 .2 5.5 2.2 5.5 5.3"></path></svg>
+      <span><small><span class="t-en">Talking with</span><span class="t-vi">Đang nói chuyện với</span></small><b id="audLabel">Someone new · Southern</b></span>
+      <span class="aud-change"><span class="t-en">Change</span><span class="t-vi">Đổi</span></span>
+    </button>
+    <div id="feed"></div>
+    <div id="debugbar"><button id="debugToggle">debug log</button> · <button id="debugCopy">copy log</button> · <button id="reportBtn"><span class="t-en">report a problem</span><span class="t-vi">báo lỗi</span></button></div>
+    <pre id="debug"></pre>
+    <div id="bottom">
+      <button class="ptt" id="pttVi" disabled>Giữ để nói tiếng Việt<small>Vietnamese → English</small></button>
+      <button class="ptt" id="pttEn" disabled>Hold to speak English<small>English → Vietnamese</small></button>
+    </div>
+  </section>
+
+<script src="vendor/daily-0.94.0.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
